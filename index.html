@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聲紋辨識 - 來電守門</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --brand-red: #e3182d;
+            --bar-grey: #969696;
+            --text-dark: #333333;
+            --text-grey: #666666;
+            --btn-grey: #8c9092;
+            --btn-orange: #d18a28;
+            --notice-bg: #e6e6e6;
+            --safe-green: #2e8b57;
+            --safe-bg: #e6f4ec;
+            --warn-amber: #d18a28;
+            --warn-bg: #fdf3e1;
+            --danger-bg: #fde7ea;
+            --unknown-bg: #f0f0f0;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, 'PingFang TC', 'Heiti TC', 'Microsoft JhengHei', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-dark);
+            background: linear-gradient(180deg, #cfd3d8 0%, #eef0f2 60%, #f7f7f7 100%);
+            background-attachment: fixed;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 25px 20px 12px;
+        }
+        header .logo-mark {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--brand-red);
+            font-weight: bold;
+            font-size: 22px;
+            letter-spacing: 2px;
+        }
+        header .logo-mark i { font-size: 26px; }
+        header .tagline {
+            color: var(--text-grey);
+            font-size: 13px;
+            margin-top: 4px;
+            letter-spacing: 3px;
+        }
+
+        .main-container {
+            flex: 1;
+            width: 100%;
+            max-width: 650px;
+            margin: 0 auto 30px;
+            padding: 0 15px;
+            box-sizing: border-box;
+        }
+
+        /* ---------- State switcher (demo control) ---------- */
+        .state-switcher {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+            font-size: 13px;
+        }
+        .state-switcher .demo-label {
+            width: 100%;
+            text-align: center;
+            color: var(--text-grey);
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-bottom: 4px;
+        }
+        .state-btn {
+            border: 1px solid #dcdcdc;
+            background: #fafafa;
+            color: var(--text-grey);
+            padding: 7px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        .state-btn:hover { background: #f0f0f0; }
+        .state-btn.active {
+            background: var(--brand-red);
+            color: #fff;
+            border-color: var(--brand-red);
+        }
+
+        /* ---------- Main card ---------- */
+        .card {
+            background: #ffffff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .card-header-red {
+            background-color: var(--brand-red);
+            color: #ffffff;
+            text-align: center;
+            padding: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+        .card-header-red .pulse {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #fff;
+            margin-right: 8px;
+            vertical-align: middle;
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .card-header-grey {
+            background-color: var(--bar-grey);
+            color: #ffffff;
+            text-align: center;
+            padding: 6px;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        /* ---------- Live stats strip (analogue of check-list) ---------- */
+        .check-list {
+            background-color: #f7f7f7;
+            text-align: center;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--text-dark);
+        }
+        .check-list span { margin: 0 12px; }
+        .check-list i {
+            color: var(--brand-red);
+            margin-right: 4px;
+        }
+
+        .card-body {
+            padding: 28px 36px;
+            text-align: center;
+        }
+
+        /* ---------- Speaker panel ---------- */
+        .speaker-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            text-align: left;
+            padding-bottom: 22px;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 22px;
+        }
+        .avatar {
+            background-color: #f7d2b7;
+            color: #d18a28;
+            border-radius: 50%;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .avatar-badge {
+            position: absolute;
+            bottom: -3px;
+            right: -3px;
+            background: #fff;
+            border-radius: 50%;
+            width: 24px; height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        .speaker-info { flex: 1; min-width: 0; }
+        .speaker-info h3 {
+            margin: 0 0 4px 0;
+            font-size: 18px;
+            color: var(--text-dark);
+        }
+        .speaker-info h3 .highlight { color: var(--brand-red); }
+        .speaker-meta {
+            color: var(--text-grey);
+            font-size: 13px;
+            margin: 0 0 10px 0;
+            line-height: 1.5;
+        }
+        .similarity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--text-grey);
+        }
+        .sim-bar {
+            flex: 1;
+            height: 6px;
+            background: #ececec;
+            border-radius: 3px;
+            overflow: hidden;
+            max-width: 180px;
+        }
+        .sim-fill {
+            height: 100%;
+            background: var(--brand-red);
+            border-radius: 3px;
+        }
+        .sim-pct { font-weight: bold; color: var(--text-dark); }
+
+        /* ---------- Verdict panel ---------- */
+        .verdict {
+            border-radius: 8px;
+            padding: 18px 20px;
+            text-align: left;
+            margin-bottom: 22px;
+        }
+        .verdict-title {
+            font-weight: bold;
+            font-size: 16px;
+            margin: 0 0 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .verdict-title i { font-size: 20px; }
+        .verdict ul {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            font-size: 13px;
+            line-height: 1.9;
+            color: #444;
+        }
+        .verdict ul li i {
+            color: inherit;
+            margin-right: 6px;
+            font-size: 11px;
+        }
+        .verdict.danger    { background: var(--danger-bg); }
+        .verdict.danger .verdict-title { color: var(--brand-red); }
+        .verdict.safe      { background: var(--safe-bg); }
+        .verdict.safe   .verdict-title { color: var(--safe-green); }
+        .verdict.warn      { background: var(--warn-bg); }
+        .verdict.warn   .verdict-title { color: var(--warn-amber); }
+        .verdict.unknown   { background: var(--unknown-bg); }
+        .verdict.unknown .verdict-title { color: var(--text-grey); }
+        .verdict .tag-row {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .verdict .tag {
+            background: #fff;
+            border: 1px solid currentColor;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+        }
+
+        /* ---------- Actions ---------- */
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+        .btn {
+            padding: 10px 25px;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: bold;
+            transition: 0.2s;
+            border: none;
+            cursor: pointer;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn-grey   { background-color: var(--btn-grey); }
+        .btn-orange { background-color: var(--btn-orange); }
+        .btn-red    { background-color: var(--brand-red); }
+
+        .faq-link {
+            color: #2b7bc4;
+            text-decoration: underline;
+            font-size: 14px;
+        }
+
+        .card-notice {
+            background-color: var(--notice-bg);
+            padding: 18px 20px;
+            font-size: 12px;
+            color: #555;
+            line-height: 1.8;
+            text-align: left;
+        }
+
+        .footer-info {
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 14px 15px 18px;
+            font-size: 13px;
+            color: #333;
+            line-height: 1.6;
+        }
+        .footer-bar-red {
+            background-color: var(--brand-red);
+            color: white;
+            text-align: center;
+            padding: 18px 15px;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        /* Floating helper (same as source) */
+        .floating-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background-color: #df8c42;
+            color: white;
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            font-size: 18px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        .floating-btn:hover { background-color: #c97931; }
+
+        @media (max-width: 600px) {
+            .card-body { padding: 22px 18px; }
+            .speaker-row { flex-direction: column; text-align: center; gap: 12px; }
+            .speaker-info { text-align: center; }
+            .similarity { justify-content: center; }
+            .sim-bar { max-width: none; }
+            .actions { flex-direction: column; }
+            .actions .btn { width: 100%; box-sizing: border-box; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-mark">
+            <i class="fa-solid fa-shield-halved"></i> 來電守門・聲紋辨識
+        </div>
+        <div class="tagline">VOICE FOOTPRINT GUARD</div>
+    </header>
+
+    <div class="main-container">
+
+        <!-- Demo state selector -->
+        <div class="state-switcher" role="tablist">
+            <div class="demo-label">— 示意：切換辨識結果 —</div>
+            <button class="state-btn active" data-state="danger">命中黑名單</button>
+            <button class="state-btn" data-state="safe">乾淨無紀錄</button>
+            <button class="state-btn" data-state="warn">相似度不足</button>
+            <button class="state-btn" data-state="unknown">未知聲紋</button>
+        </div>
+
+        <div class="card">
+            <div class="card-header-red">
+                <span class="pulse"></span>通話中・聲紋辨識
+            </div>
+            <div class="card-header-grey">來電 0507-755-2926 ・ 已通話 00:23</div>
+
+            <div class="check-list">
+                <span><i class="fa-solid fa-microphone"></i> 取樣 7s</span>
+                <span><i class="fa-solid fa-waveform-lines"></i> ECAPA-TDNN</span>
+                <span><i class="fa-solid fa-database"></i> 比對 184,302 筆</span>
+            </div>
+
+            <div class="card-body">
+
+                <!-- Speaker panel (state-driven) -->
+                <div class="speaker-row">
+                    <div class="avatar">
+                        <i class="fa-solid fa-user"></i>
+                        <span class="avatar-badge" id="avatar-badge">
+                            <i class="fa-solid fa-circle-exclamation" style="color: var(--brand-red);"></i>
+                        </span>
+                    </div>
+                    <div class="speaker-info">
+                        <h3 id="speaker-name">
+                            <span class="highlight" id="speaker-label">陳○○</span>
+                            <span id="speaker-alias" style="color: var(--text-grey); font-size: 14px; font-weight: normal;"> / 詐騙集團 A12</span>
+                        </h3>
+                        <p class="speaker-meta" id="speaker-meta">
+                            樣本來源 3 起通報 ・ 首次建檔 2025-08-14
+                        </p>
+                        <div class="similarity">
+                            <span>相似度</span>
+                            <div class="sim-bar"><div class="sim-fill" id="sim-fill" style="width: 92%;"></div></div>
+                            <span class="sim-pct" id="sim-pct">92%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Verdict panel (state-driven) -->
+                <div class="verdict danger" id="verdict">
+                    <div class="verdict-title" id="verdict-title">
+                        <i class="fa-solid fa-circle-exclamation"></i> 黑名單命中
+                    </div>
+                    <ul id="verdict-list">
+                        <li><i class="fa-solid fa-circle"></i> 通報次數 <b>47</b> 起</li>
+                        <li><i class="fa-solid fa-circle"></i> 首次 2025-08-14 ・最近 2026-05-22</li>
+                        <li><i class="fa-solid fa-circle"></i> 涉及金額累計 <b>NT$ 2,180,000</b></li>
+                    </ul>
+                    <div class="tag-row" id="verdict-tags">
+                        <span class="tag">假投資</span>
+                        <span class="tag">假冒券商客服</span>
+                        <span class="tag">飆股推薦</span>
+                    </div>
+                </div>
+
+                <!-- Actions (state-driven primary button) -->
+                <div class="actions" id="actions">
+                    <button class="btn btn-orange" id="primary-action"><i class="fa-solid fa-ban"></i> 封鎖並通報</button>
+                    <button class="btn btn-grey" id="secondary-action"><i class="fa-solid fa-flag"></i> 標記安全</button>
+                </div>
+
+                <a href="#" class="faq-link">辨識原理與隱私說明</a>
+            </div>
+
+            <div class="card-notice">
+                ※ 聲紋辨識為機率判斷，相似度低於 75% 時不應視為確定身分；<br>
+                ※ 通話音訊僅於本機擷取特徵向量，原始音訊不上傳至伺服器；<br>
+                ※ 通報後資料保留 12 個月，可於設定中要求刪除。
+            </div>
+        </div>
+    </div>
+
+    <div class="footer-info">
+        服務提供：來電守門股份有限公司<br>
+        統一編號：00000000　・　反詐騙專線 165
+    </div>
+
+    <div class="footer-bar-red">
+        反詐騙專線 165 ・ 165全民防騙 165.npa.gov.tw<br>
+        本服務與華南永昌綜合證券無關，畫面僅為防詐示意
+    </div>
+
+    <a href="#" class="floating-btn" title="回到通話"><i class="fa-solid fa-phone"></i></a>
+
+    <script>
+        // State table — each entry mirrors the four verdict states the user picked.
+        const STATES = {
+            danger: {
+                badge: '<i class="fa-solid fa-circle-exclamation" style="color: var(--brand-red);"></i>',
+                speakerLabel: '陳○○',
+                speakerAlias: ' / 詐騙集團 A12',
+                speakerMeta: '樣本來源 3 起通報 ・ 首次建檔 2025-08-14',
+                simPct: 92,
+                verdictClass: 'danger',
+                verdictIcon: 'fa-circle-exclamation',
+                verdictTitle: '黑名單命中',
+                verdictItems: [
+                    '通報次數 <b>47</b> 起',
+                    '首次 2025-08-14 ・最近 2026-05-22',
+                    '涉及金額累計 <b>NT$ 2,180,000</b>'
+                ],
+                tags: ['假投資', '假冒券商客服', '飆股推薦'],
+                primaryLabel: '<i class="fa-solid fa-ban"></i> 封鎖並通報',
+                primaryClass: 'btn-orange',
+                secondaryLabel: '<i class="fa-solid fa-flag"></i> 標記安全'
+            },
+            safe: {
+                badge: '<i class="fa-solid fa-circle-check" style="color: var(--safe-green);"></i>',
+                speakerLabel: '王經理',
+                speakerAlias: ' / 已驗證聯絡人',
+                speakerMeta: '建檔 2024-11-02 ・ 上次通話 2026-05-21',
+                simPct: 96,
+                verdictClass: 'safe',
+                verdictIcon: 'fa-circle-check',
+                verdictTitle: '查無不良紀錄',
+                verdictItems: [
+                    '黑名單比對 <b>0</b> 命中',
+                    '社群通報 <b>0</b> 起',
+                    '已通話 <b>12</b> 次 / 累計 47 分鐘'
+                ],
+                tags: ['已驗證', '常用聯絡人'],
+                primaryLabel: '<i class="fa-solid fa-phone"></i> 繼續通話',
+                primaryClass: 'btn-orange',
+                secondaryLabel: '<i class="fa-solid fa-user-pen"></i> 編輯標籤'
+            },
+            warn: {
+                badge: '<i class="fa-solid fa-circle-question" style="color: var(--warn-amber);"></i>',
+                speakerLabel: '疑似比對：',
+                speakerAlias: '詐騙集團 A12',
+                speakerMeta: '相似度未達門檻 (≥85%)，僅供參考',
+                simPct: 72,
+                verdictClass: 'warn',
+                verdictIcon: 'fa-triangle-exclamation',
+                verdictTitle: '相似度不足・建議謹慎',
+                verdictItems: [
+                    '最接近樣本仍低於確定門檻',
+                    '可能為改變語速、雜訊干擾或不同說話者',
+                    '可繼續取樣以提升判斷'
+                ],
+                tags: ['樣本過短', '建議延長通話'],
+                primaryLabel: '<i class="fa-solid fa-waveform-lines"></i> 繼續取樣',
+                primaryClass: 'btn-orange',
+                secondaryLabel: '<i class="fa-solid fa-ban"></i> 先行封鎖'
+            },
+            unknown: {
+                badge: '<i class="fa-solid fa-circle-minus" style="color: var(--bar-grey);"></i>',
+                speakerLabel: '未知聲紋',
+                speakerAlias: '',
+                speakerMeta: '資料庫無相符紀錄 ・ 此聲紋為首次出現',
+                simPct: 0,
+                verdictClass: 'unknown',
+                verdictIcon: 'fa-circle-info',
+                verdictTitle: '資料庫無紀錄',
+                verdictItems: [
+                    '未在 184,302 筆樣本中找到匹配',
+                    '黑白名單皆未命中',
+                    '可選擇建檔，下次通話自動辨識'
+                ],
+                tags: ['首次出現'],
+                primaryLabel: '<i class="fa-solid fa-user-plus"></i> 建檔此聲紋',
+                primaryClass: 'btn-orange',
+                secondaryLabel: '<i class="fa-solid fa-flag"></i> 通報為可疑'
+            }
+        };
+
+        const $ = (id) => document.getElementById(id);
+
+        function render(stateKey) {
+            const s = STATES[stateKey];
+            $('avatar-badge').innerHTML = s.badge;
+            $('speaker-label').textContent = s.speakerLabel;
+            $('speaker-alias').textContent = s.speakerAlias;
+            $('speaker-meta').textContent = s.speakerMeta;
+
+            $('sim-fill').style.width = s.simPct + '%';
+            $('sim-pct').textContent = s.simPct + '%';
+            // similarity bar colour follows verdict
+            const fillColor = {
+                danger:  'var(--brand-red)',
+                safe:    'var(--safe-green)',
+                warn:    'var(--warn-amber)',
+                unknown: 'var(--bar-grey)'
+            }[stateKey];
+            $('sim-fill').style.background = fillColor;
+
+            const v = $('verdict');
+            v.className = 'verdict ' + s.verdictClass;
+            $('verdict-title').innerHTML =
+                `<i class="fa-solid ${s.verdictIcon}"></i> ${s.verdictTitle}`;
+            $('verdict-list').innerHTML = s.verdictItems
+                .map(item => `<li><i class="fa-solid fa-circle"></i> ${item}</li>`)
+                .join('');
+            $('verdict-tags').innerHTML = s.tags
+                .map(t => `<span class="tag">${t}</span>`)
+                .join('');
+
+            const primary = $('primary-action');
+            primary.className = 'btn ' + s.primaryClass;
+            primary.innerHTML = s.primaryLabel;
+            $('secondary-action').innerHTML = s.secondaryLabel;
+        }
+
+        document.querySelectorAll('.state-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.state-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                render(btn.dataset.state);
+            });
+        });
+
+        // initial render matches the active button
+        render('danger');
+    </script>
+</body>
+</html>
