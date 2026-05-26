@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>聲紋辨識 - 來電守門</title>
+    <title>證券 KYC 聲紋核實</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
@@ -20,6 +20,8 @@
             --warn-bg: #fdf3e1;
             --danger-bg: #fde7ea;
             --unknown-bg: #f0f0f0;
+            --alert-purple: #5b3aa6;
+            --alert-bg: #ebe5f5;
         }
 
         body {
@@ -268,6 +270,8 @@
         .verdict.warn   .verdict-title { color: var(--warn-amber); }
         .verdict.unknown   { background: var(--unknown-bg); }
         .verdict.unknown .verdict-title { color: var(--text-grey); }
+        .verdict.anomaly   { background: var(--alert-bg); }
+        .verdict.anomaly .verdict-title { color: var(--alert-purple); }
         .verdict .tag-row {
             margin-top: 10px;
             display: flex;
@@ -370,32 +374,33 @@
 
     <header>
         <div class="logo-mark">
-            <i class="fa-solid fa-shield-halved"></i> 來電守門・聲紋辨識
+            <i class="fa-solid fa-shield-halved"></i> 證券 KYC・聲紋核實
         </div>
-        <div class="tagline">VOICE FOOTPRINT GUARD</div>
+        <div class="tagline">VOICE FOOTPRINT KYC</div>
     </header>
 
     <div class="main-container">
 
         <!-- Demo state selector -->
         <div class="state-switcher" role="tablist">
-            <div class="demo-label">— 示意：切換辨識結果 —</div>
-            <button class="state-btn active" data-state="danger">命中黑名單</button>
-            <button class="state-btn" data-state="safe">乾淨無紀錄</button>
+            <div class="demo-label">— 示意：切換 KYC 核實結果 —</div>
+            <button class="state-btn active" data-state="safe">乾淨無紀錄</button>
             <button class="state-btn" data-state="warn">相似度不足</button>
+            <button class="state-btn" data-state="anomaly">異常警示</button>
+            <button class="state-btn" data-state="danger">命中黑名單</button>
             <button class="state-btn" data-state="unknown">未知聲紋</button>
         </div>
 
         <div class="card">
             <div class="card-header-red">
-                <span class="pulse"></span>通話中・聲紋辨識
+                <span class="pulse"></span>KYC 通話驗證・聲紋核實
             </div>
-            <div class="card-header-grey">來電 0507-755-2926 ・ 已通話 00:23</div>
+            <div class="card-header-grey">客戶來電 0507-755-2926 ・ 已通話 00:23</div>
 
             <div class="check-list">
                 <span><i class="fa-solid fa-microphone"></i> 取樣 7s</span>
                 <span><i class="fa-solid fa-waveform-lines"></i> ECAPA-TDNN</span>
-                <span><i class="fa-solid fa-database"></i> 比對 184,302 筆</span>
+                <span><i class="fa-solid fa-database"></i> 聲紋庫 + AML 比對</span>
             </div>
 
             <div class="card-body">
@@ -451,103 +456,122 @@
             </div>
 
             <div class="card-notice">
-                ※ 聲紋辨識為機率判斷，相似度低於 75% 時不應視為確定身分；<br>
-                ※ 通話音訊僅於本機擷取特徵向量，原始音訊不上傳至伺服器；<br>
-                ※ 通報後資料保留 12 個月，可於設定中要求刪除。
+                ※ 聲紋核實為機率判斷，相似度低於 <b>85%</b> 不視為確定身分，最終核准權在 KYC 專員；<br>
+                ※ 通話音訊僅擷取特徵向量比對，原始音訊不留存，符合個資法蒐集最小化原則；<br>
+                ※ 黑名單 / AML 比對紀錄依金管會規範保留，並支援客戶主張個資權利。
             </div>
         </div>
     </div>
 
     <div class="footer-info">
-        服務提供：來電守門股份有限公司<br>
-        統一編號：00000000　・　反詐騙專線 165
+        畫面用途：證券業 KYC 開戶聲紋核實面板（示意）<br>
+        本畫面為功能示意，不涉及實際客戶資料
     </div>
 
     <div class="footer-bar-red">
-        反詐騙專線 165 ・ 165全民防騙 165.npa.gov.tw<br>
-        本服務與華南永昌綜合證券無關，畫面僅為防詐示意
+        證券業 KYC 法遵示意 ・ 聲紋核實與聯防黑名單整合<br>
+        本畫面與華南永昌綜合證券無關，僅供 KYC 流程展示
     </div>
 
-    <a href="#" class="floating-btn" title="回到通話"><i class="fa-solid fa-phone"></i></a>
+    <a href="#" class="floating-btn" title="回到 KYC 流程"><i class="fa-solid fa-phone"></i></a>
 
     <script>
         // State table — each entry mirrors the four verdict states the user picked.
         const STATES = {
-            danger: {
-                badge: '<i class="fa-solid fa-circle-exclamation" style="color: var(--brand-red);"></i>',
-                speakerLabel: '陳○○',
-                speakerAlias: ' / 詐騙集團 A12',
-                speakerMeta: '樣本來源 3 起通報 ・ 首次建檔 2025-08-14',
-                simPct: 92,
-                verdictClass: 'danger',
-                verdictIcon: 'fa-circle-exclamation',
-                verdictTitle: '黑名單命中',
-                verdictItems: [
-                    '通報次數 <b>47</b> 起',
-                    '首次 2025-08-14 ・最近 2026-05-22',
-                    '涉及金額累計 <b>NT$ 2,180,000</b>'
-                ],
-                tags: ['假投資', '假冒券商客服', '飆股推薦'],
-                primaryLabel: '<i class="fa-solid fa-ban"></i> 封鎖並通報',
-                primaryClass: 'btn-orange',
-                secondaryLabel: '<i class="fa-solid fa-flag"></i> 標記安全'
-            },
             safe: {
                 badge: '<i class="fa-solid fa-circle-check" style="color: var(--safe-green);"></i>',
-                speakerLabel: '王經理',
-                speakerAlias: ' / 已驗證聯絡人',
-                speakerMeta: '建檔 2024-11-02 ・ 上次通話 2026-05-21',
+                speakerLabel: '林品霖',
+                speakerAlias: ' / 已通過 KYC 驗證',
+                speakerMeta: '開戶申請 2026-05-26 ・ 聲紋建檔 2026-05-20',
                 simPct: 96,
                 verdictClass: 'safe',
                 verdictIcon: 'fa-circle-check',
-                verdictTitle: '查無不良紀錄',
+                verdictTitle: '身分核實通過',
                 verdictItems: [
-                    '黑名單比對 <b>0</b> 命中',
-                    '社群通報 <b>0</b> 起',
-                    '已通話 <b>12</b> 次 / 累計 47 分鐘'
+                    '聲紋與建檔樣本相符 (96%)',
+                    '內部黑名單比對 <b>0</b> 命中',
+                    'AML / 制裁名單比對 <b>0</b> 命中'
                 ],
-                tags: ['已驗證', '常用聯絡人'],
-                primaryLabel: '<i class="fa-solid fa-phone"></i> 繼續通話',
+                tags: ['已驗證', '風險等級 低', '可建檔'],
+                primaryLabel: '<i class="fa-solid fa-circle-check"></i> 核准建檔',
                 primaryClass: 'btn-orange',
-                secondaryLabel: '<i class="fa-solid fa-user-pen"></i> 編輯標籤'
+                secondaryLabel: '<i class="fa-solid fa-pen"></i> 附加備註'
             },
             warn: {
                 badge: '<i class="fa-solid fa-circle-question" style="color: var(--warn-amber);"></i>',
-                speakerLabel: '疑似比對：',
-                speakerAlias: '詐騙集團 A12',
-                speakerMeta: '相似度未達門檻 (≥85%)，僅供參考',
+                speakerLabel: '陳美玲',
+                speakerAlias: ' / 聲紋相似度不足',
+                speakerMeta: '建檔樣本 2024-09-12 ・ 本次取樣 5s',
                 simPct: 72,
                 verdictClass: 'warn',
                 verdictIcon: 'fa-triangle-exclamation',
-                verdictTitle: '相似度不足・建議謹慎',
+                verdictTitle: '相似度未達 KYC 門檻',
                 verdictItems: [
-                    '最接近樣本仍低於確定門檻',
-                    '可能為改變語速、雜訊干擾或不同說話者',
-                    '可繼續取樣以提升判斷'
+                    '與建檔樣本相似度低於 <b>85%</b> 門檻',
+                    '可能為感冒、收音不佳或不同說話者',
+                    '建議請客戶再次朗讀指定句子'
                 ],
-                tags: ['樣本過短', '建議延長通話'],
-                primaryLabel: '<i class="fa-solid fa-waveform-lines"></i> 繼續取樣',
+                tags: ['樣本過短', '建議重新取樣'],
+                primaryLabel: '<i class="fa-solid fa-waveform-lines"></i> 請客戶再次朗讀',
                 primaryClass: 'btn-orange',
-                secondaryLabel: '<i class="fa-solid fa-ban"></i> 先行封鎖'
+                secondaryLabel: '<i class="fa-solid fa-user-tie"></i> 升級至專員'
+            },
+            anomaly: {
+                badge: '<i class="fa-solid fa-triangle-exclamation" style="color: var(--alert-purple);"></i>',
+                speakerLabel: '李婉如',
+                speakerAlias: ' / 偵測到異常訊號',
+                speakerMeta: '聲紋符合本人 91%，但偵測到第三方介入跡象',
+                simPct: 91,
+                verdictClass: 'anomaly',
+                verdictIcon: 'fa-shield-halved',
+                verdictTitle: '異常警示・建議暫停',
+                verdictItems: [
+                    '偵測到 <b>合成語音</b> 特徵 (TTS / voice-clone) — 信心 82%',
+                    '通話背景偵測到 <b>第三方提詞</b> 聲音',
+                    '裝置位置與建檔地址相距 <b>1,800 km</b>'
+                ],
+                tags: ['合成語音', '第三方介入', '地點異常'],
+                primaryLabel: '<i class="fa-solid fa-pause"></i> 暫停流程・通報法遵',
+                primaryClass: 'btn-red',
+                secondaryLabel: '<i class="fa-solid fa-user-tie"></i> 升級至專員'
+            },
+            danger: {
+                badge: '<i class="fa-solid fa-circle-exclamation" style="color: var(--brand-red);"></i>',
+                speakerLabel: '王大明',
+                speakerAlias: ' / 命中跨機構黑名單',
+                speakerMeta: '聲紋命中聯防黑名單 ・ 首次建檔 2025-08-14',
+                simPct: 94,
+                verdictClass: 'danger',
+                verdictIcon: 'fa-ban',
+                verdictTitle: '命中黑名單・建議拒絕',
+                verdictItems: [
+                    '聯防黑名單通報 <b>47</b> 起',
+                    '首次 2025-08-14 ・最近 2026-05-22',
+                    '同聲紋曾於 <b>3</b> 家券商試圖開戶'
+                ],
+                tags: ['假冒開戶', '人頭戶', '跨機構通報'],
+                primaryLabel: '<i class="fa-solid fa-ban"></i> 拒絕開戶並通報',
+                primaryClass: 'btn-red',
+                secondaryLabel: '<i class="fa-solid fa-user-tie"></i> 升級至專員'
             },
             unknown: {
                 badge: '<i class="fa-solid fa-circle-minus" style="color: var(--bar-grey);"></i>',
-                speakerLabel: '未知聲紋',
-                speakerAlias: '',
-                speakerMeta: '資料庫無相符紀錄 ・ 此聲紋為首次出現',
+                speakerLabel: '張志豪',
+                speakerAlias: ' / 首次開戶申請',
+                speakerMeta: '聲紋庫無相符紀錄 ・ 待建檔',
                 simPct: 0,
                 verdictClass: 'unknown',
                 verdictIcon: 'fa-circle-info',
-                verdictTitle: '資料庫無紀錄',
+                verdictTitle: '聲紋庫無紀錄・待建檔',
                 verdictItems: [
-                    '未在 184,302 筆樣本中找到匹配',
-                    '黑白名單皆未命中',
-                    '可選擇建檔，下次通話自動辨識'
+                    '未在聲紋庫中找到匹配',
+                    '黑名單 / AML 比對皆未命中',
+                    '建議完成本次取樣後建檔'
                 ],
-                tags: ['首次出現'],
+                tags: ['首次開戶', '待建檔'],
                 primaryLabel: '<i class="fa-solid fa-user-plus"></i> 建檔此聲紋',
                 primaryClass: 'btn-orange',
-                secondaryLabel: '<i class="fa-solid fa-flag"></i> 通報為可疑'
+                secondaryLabel: '<i class="fa-solid fa-id-card"></i> 執行人工驗證'
             }
         };
 
@@ -567,6 +591,7 @@
                 danger:  'var(--brand-red)',
                 safe:    'var(--safe-green)',
                 warn:    'var(--warn-amber)',
+                anomaly: 'var(--alert-purple)',
                 unknown: 'var(--bar-grey)'
             }[stateKey];
             $('sim-fill').style.background = fillColor;
@@ -597,7 +622,7 @@
         });
 
         // initial render matches the active button
-        render('danger');
+        render('safe');
     </script>
 </body>
 </html>
